@@ -241,6 +241,8 @@ import {
 
 import {
   LEARNING_STYLE_ASSESSMENT,
+  PERSONALITY_PROFILE_ASSESSMENT,
+  PSIHOLOGIA_LICHNOSTEN_PROFIL_QUESTIONS,
   PSIHOLOGIA_STIL_NA_UCHENE_QUESTIONS,
 } from './psihologia-tests';
 
@@ -905,6 +907,19 @@ const TESTS = {
     preserveQuestionOrder: true,
     preserveOptionOrder: true,
   },
+  '6|psihologia|lichnosten-profil': {
+    title: 'Твоят личностен профил',
+    slug: 'lichnosten-profil',
+    addedAt: '2026-12-04',
+    mode: 'assessment',
+    intro:
+      'Кратък оригинален тест за саморефлексия (не е клиничен инструмент и не е тестът на Айзенк). Няма верни и грешни отговори. Скалите са екстраверсия, емоционална стабилност и любознателност — накрая ще видиш заключение и съвети.',
+    questions: PSIHOLOGIA_LICHNOSTEN_PROFIL_QUESTIONS,
+    assessment: PERSONALITY_PROFILE_ASSESSMENT,
+    preserveQuestionOrder: true,
+    preserveOptionOrder: true,
+  },
+
   '8|fizika|parvi-princip-na-mehanikata': {
     title: 'Физика – Първи принцип на механиката',
     slug: 'parvi-princip-na-mehanikata',
