@@ -24,7 +24,10 @@ export async function generateMetadata({ params }) {
   }
 
   const title = `${testData.title} (${classNum}. клас)`;
-  const description = `Интерактивен онлайн тест с ${testData.questionCount} въпроса по ${subjectLabel} за ${classNum}. клас: ${testData.title}.`;
+  const description =
+    testData.mode === "assessment"
+      ? `Оценъчен тест с ${testData.questionCount} въпроса по ${subjectLabel}: ${testData.title}. Заключение в края — без верни и грешни отговори.`
+      : `Интерактивен онлайн тест с ${testData.questionCount} въпроса по ${subjectLabel} за ${classNum}. клас: ${testData.title}.`;
 
   const path = `/test-pilot/${encodeURIComponent(classNum)}/${encodeURIComponent(subject)}/${encodeURIComponent(testSlug)}`;
 
@@ -107,6 +110,9 @@ export default async function TestPage({ params }) {
         preserveQuestionOrder={Boolean(testData.preserveQuestionOrder)}
         preserveOptionOrder={Boolean(testData.preserveOptionOrder)}
         gradeScale={Array.isArray(testData.gradeScale) ? testData.gradeScale : null}
+        mode={testData.mode === "assessment" ? "assessment" : "quiz"}
+        intro={typeof testData.intro === "string" ? testData.intro : ""}
+        assessmentConfig={testData.assessment && typeof testData.assessment === "object" ? testData.assessment : null}
       />
       <Footer />
     </div>

@@ -98,6 +98,14 @@ const SUBJECTS = [
     accent: "#059669",
     border: "#6ee7b7",
   },
+  {
+    key: "psihologia",
+    label: "Психология",
+    icon: "🧠",
+    tone: "#fff7ed",
+    accent: "#ea580c",
+    border: "#fdba74",
+  },
 ];
 
 const CLASS_PILLS = [

@@ -11,4 +11,5 @@ export const SUBJECT_LABELS = {
   filosofia: "Философия",
   fizika: "Физика",
   himiya: "Химия",
+  psihologia: "Психология",
 };

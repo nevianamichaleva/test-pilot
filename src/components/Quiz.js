@@ -9,6 +9,7 @@ import ZoomableImage from "@/components/ZoomableImage";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
+import { computeAssessmentProfile } from "@/lib/assessmentProfile";
 import { computeAssessment } from "@/lib/gradeAssessment";
 import { isPassingPercent } from "@/lib/rewards";
 import { applyUserAttemptReward } from "@/lib/userProfile";
@@ -541,11 +542,17 @@ export default function Quiz({
   preserveQuestionOrder = false,
   preserveOptionOrder = false,
   gradeScale = null,
+  mode = "quiz",
+  intro = "",
+  assessmentConfig = null,
 }) {
+  const isAssessmentMode = mode === "assessment";
   const { user, displayName, loading: authLoading, getBestForContent, refreshProfile } = useAuth();
   const authUid = user?.uid || null;
   const bestAttempt = testId ? getBestForContent(testId) : null;
-  const alreadySolved = Boolean(bestAttempt && isPassingPercent(bestAttempt.percent));
+  const alreadySolved = Boolean(
+    !isAssessmentMode && bestAttempt && isPassingPercent(bestAttempt.percent)
+  );
   const solvedPercent = alreadySolved ? Math.round(Number(bestAttempt.percent) || 0) : null;
 
   const qs = useMemo(() => normalizeQuestions(questions), [questions]);
@@ -603,8 +610,8 @@ export default function Quiz({
   const current = qs[qIndex];
   const isSeventhGradeQuiz = String(classNum ?? "").trim() === "7";
   /** Само ред на въпросите; отговорите А/Б/В/Г се разбъркват, освен при preserveOptionOrder. */
-  const keepFixedQuestionOrder = preserveQuestionOrder || isSeventhGradeQuiz;
-  const keepFixedOptionOrder = Boolean(preserveOptionOrder);
+  const keepFixedQuestionOrder = preserveQuestionOrder || isSeventhGradeQuiz || isAssessmentMode;
+  const keepFixedOptionOrder = Boolean(preserveOptionOrder) || isAssessmentMode;
 
   const shuffledOptionsByIndex = useMemo(() => {
     if (!quizStarted) return new Map();
@@ -636,6 +643,7 @@ export default function Quiz({
   const isLocked = Boolean(currentStep && locked.get(currentStep.key));
 
   const maybeScheduleRetry = (baseQIndex, wasWrong, isRetryStep) => {
+    if (isAssessmentMode) return;
     if (isSeventhGradeQuiz) return;
     if (!wasWrong) return;
     if (isRetryStep) return;
@@ -722,7 +730,24 @@ export default function Quiz({
     }
   };
 
-  const computeDisplayResult = (summaryLike) => {
+  const buildAssessmentAnswersMap = (answersMap, seq) => {
+    /** @type {Map<string, string>} */
+    const byIndex = new Map();
+    const seen = new Set();
+    for (const s of seq) {
+      if (!s || s.isRetry) continue;
+      if (seen.has(s.qIndex)) continue;
+      seen.add(s.qIndex);
+      const ans = answersMap.get(s.key);
+      if (typeof ans === "string" && ans.trim()) byIndex.set(String(s.qIndex), ans);
+    }
+    return byIndex;
+  };
+
+  const computeDisplayResult = (summaryLike, profileLike) => {
+    if (isAssessmentMode) {
+      return profileLike?.display || profileLike?.title || "Оценъчен тест";
+    }
     if (isSeventhGradeQuiz) return `Точки: ${summaryLike.pointsText ?? "–"}`;
     const c = typeof summaryLike.firstTryCorrect === "number" ? summaryLike.firstTryCorrect : summaryLike.correct;
     const t =
@@ -758,6 +783,7 @@ export default function Quiz({
     completed,
     pointsLabel,
     assessmentLabel,
+    profileResult,
   }) => {
     if (!isFirebaseConfigured()) return;
     const db = getFirebaseDb();
@@ -789,8 +815,18 @@ export default function Quiz({
         subjectLabel: subjectLabel ?? "",
         attemptId: localAttemptId || attemptId || null,
         startedAtIso: localStartedAtIso || startedAtIso || null,
-        points: pointsLabel ?? computeDisplayResult(summary),
+        points: pointsLabel ?? computeDisplayResult(summary, profileResult),
+        mode: isAssessmentMode ? "assessment" : "quiz",
         ...(completed && assessmentLabel ? { assessment: assessmentLabel } : {}),
+        ...(completed && profileResult
+          ? {
+              profileTitle: profileResult.title || "",
+              profileSummary: profileResult.summary || "",
+              profileTips: Array.isArray(profileResult.tips) ? profileResult.tips : [],
+              profileScores: profileResult.ranked || [],
+              profilePrimaryIds: profileResult.primaryIds || [],
+            }
+          : {}),
         status: completed ? "completed" : "in_progress",
         completed: Boolean(completed),
         lockedCount: answeredCount,
@@ -814,8 +850,8 @@ export default function Quiz({
         questionResults: completed
           ? qs.map((q, i) => summarizeQuestionResult(q, safeSeq, safeAnswers, i))
           : progressQuestionResults,
-        correct: summary.firstTryCorrect ?? summary.correct,
-        gradable: summary.firstTryGradable ?? summary.gradable,
+        correct: isAssessmentMode ? answeredCount : summary.firstTryCorrect ?? summary.correct,
+        gradable: isAssessmentMode ? safeSeq.length : summary.firstTryGradable ?? summary.gradable,
         updatedAt: serverTimestamp(),
       },
       { merge: true }
@@ -837,7 +873,7 @@ export default function Quiz({
     lockNext.set(currentStep.key, true);
     setLocked(lockNext);
 
-    const judgement = judgeAnswer(current, value);
+    const judgement = isAssessmentMode ? { status: "answered" } : judgeAnswer(current, value);
     maybeScheduleRetry(qIndex, judgement.status === "wrong", currentStep.isRetry);
     void upsertResultRecord({
       stepAnswersMap: next,
@@ -1017,7 +1053,11 @@ export default function Quiz({
       lockedMap: new Map(),
       stepIndex: 0,
       completed: false,
-      pointsLabel: isSeventhGradeQuiz ? "Точки: 0" : "Верни: 0 от 0",
+      pointsLabel: isAssessmentMode
+        ? "Оценъчен тест"
+        : isSeventhGradeQuiz
+          ? "Точки: 0"
+          : "Верни: 0 от 0",
     });
     if (isFirebaseConfigured()) {
       const db = getFirebaseDb();
@@ -1185,13 +1225,24 @@ export default function Quiz({
       const questionResults = qs.map((q, i) => summarizeQuestionResult(q, sequence, stepAnswers, i));
 
       const summary = gradeQuiz(qs, stepAnswers, sequence);
-      const assessment = computeAssessment({
-        ...summary,
-        gradeScale,
-      });
-      setFinishSummary({ ...summary, questionResults, assessment });
-      const finalPointsLabel = computeDisplayResult(summary);
-      const assessmentLabel = assessment?.display || assessment?.label || "";
+      const profileResult = isAssessmentMode
+        ? computeAssessmentProfile(
+            qs,
+            buildAssessmentAnswersMap(stepAnswers, sequence),
+            assessmentConfig || {}
+          )
+        : null;
+      const assessment = isAssessmentMode
+        ? null
+        : computeAssessment({
+            ...summary,
+            gradeScale,
+          });
+      setFinishSummary({ ...summary, questionResults, assessment, profileResult });
+      const finalPointsLabel = computeDisplayResult(summary, profileResult);
+      const assessmentLabel = isAssessmentMode
+        ? profileResult?.display || profileResult?.title || ""
+        : assessment?.display || assessment?.label || "";
 
       let wrote = false;
       if (isFirebaseConfigured()) {
@@ -1210,6 +1261,7 @@ export default function Quiz({
             completed: true,
             pointsLabel: finalPointsLabel,
             assessmentLabel,
+            profileResult,
           });
           await setDoc(
             doc(db, "results", resultDocId),
@@ -1228,23 +1280,35 @@ export default function Quiz({
             ...(authUid ? { uid: authUid } : {}),
             points: finalPointsLabel,
             assessment: assessmentLabel,
+            mode: isAssessmentMode ? "assessment" : "quiz",
             test: testId,
             testTitle: testTitle ?? title ?? "Тест",
             attemptId: attemptId || null,
             startedAtIso: startedAtIso || null,
             answers: summaryAnswers,
             questionResults,
-            correct: summary.firstTryCorrect ?? summary.correct,
-            gradable: summary.firstTryGradable ?? summary.gradable,
+            correct: isAssessmentMode
+              ? summaryAnswers.filter((a) => typeof a === "string" && a.trim()).length
+              : summary.firstTryCorrect ?? summary.correct,
+            gradable: isAssessmentMode ? qs.length : summary.firstTryGradable ?? summary.gradable,
             progressText: `Отговорени: ${sequence.length} от ${sequence.length}`,
             status: "completed",
             completed: true,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
             completedAt: serverTimestamp(),
+            ...(profileResult
+              ? {
+                  profileTitle: profileResult.title || "",
+                  profileSummary: profileResult.summary || "",
+                  profileTips: Array.isArray(profileResult.tips) ? profileResult.tips : [],
+                  profileScores: profileResult.ranked || [],
+                  profilePrimaryIds: profileResult.primaryIds || [],
+                }
+              : {}),
           });
         }
-        if (authUid) {
+        if (authUid && !isAssessmentMode) {
           try {
             await applyUserAttemptReward({
               uid: authUid,
@@ -1286,6 +1350,7 @@ export default function Quiz({
   }
 
   if (done) {
+    const profile = finishSummary?.profileResult;
     return (
       <div className={styles.page}>
         <div className={styles.wrap}>
@@ -1295,12 +1360,67 @@ export default function Quiz({
               Участник: <strong style={{ color: "#1a3a52" }}>{participantName}</strong>
             </p>
           ) : null}
-          <p style={{ color: "rgba(26,58,82,0.75)" }}>
-            Завърши теста (ID: <code>{testId}</code>). Заключени стъпки: {lockedCount}/{seqLen}
-          </p>
+          {!isAssessmentMode ? (
+            <p style={{ color: "rgba(26,58,82,0.75)" }}>
+              Завърши теста (ID: <code>{testId}</code>). Заключени стъпки: {lockedCount}/{seqLen}
+            </p>
+          ) : (
+            <p style={{ color: "rgba(26,58,82,0.75)" }}>
+              Готово — ето заключението според твоите отговори.
+            </p>
+          )}
           {finishSummary && (
             <div className={styles.done} style={{ marginTop: 12 }}>
-              {finishSummary.assessment ? (
+              {isAssessmentMode && profile ? (
+                <div className={styles.profileResult}>
+                  <div className={styles.assessmentBlock}>
+                    <div className={styles.assessmentLabel}>Заключение</div>
+                    <div className={styles.assessmentGrade}>{profile.title}</div>
+                    <p className={styles.profileSummary}>{profile.summary}</p>
+                  </div>
+                  {Array.isArray(profile.ranked) && profile.ranked.length > 0 ? (
+                    <div className={styles.profileScores}>
+                      <div className={styles.assessmentLabel}>Твоите скали</div>
+                      <ul className={styles.profileScoreList}>
+                        {profile.ranked.map((row) => {
+                          const pct =
+                            profile.maxScore > 0
+                              ? Math.round((Number(row.score) / profile.maxScore) * 100)
+                              : 0;
+                          return (
+                            <li key={row.id} className={styles.profileScoreItem}>
+                              <div className={styles.profileScoreHead}>
+                                <span>
+                                  {row.emoji ? `${row.emoji} ` : ""}
+                                  {row.label}
+                                </span>
+                                <strong>{row.score}</strong>
+                              </div>
+                              <div className={styles.profileScoreBarTrack} aria-hidden>
+                                <div
+                                  className={styles.profileScoreBarFill}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {Array.isArray(profile.tips) && profile.tips.length > 0 ? (
+                    <div className={styles.profileTips}>
+                      <div className={styles.assessmentLabel}>Съвети за теб</div>
+                      <ul>
+                        {profile.tips.map((tip) => (
+                          <li key={tip}>{tip}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {!isAssessmentMode && finishSummary.assessment ? (
                 <div className={styles.assessmentBlock}>
                   <div className={styles.assessmentLabel}>Оценка</div>
                   <div className={styles.assessmentGrade} data-grade={finishSummary.assessment.grade}>
@@ -1316,20 +1436,24 @@ export default function Quiz({
                   ) : null}
                 </div>
               ) : null}
-              <div style={{ fontSize: 18, fontWeight: 1000, color: "#1a3a52", marginTop: finishSummary.assessment ? 14 : 0 }}>
-                {isSeventhGradeQuiz || finishSummary.hasDefinedPoints
-                  ? `Точки: ${finishSummary.pointsText}`
-                  : `Верни: ${
-                      typeof finishSummary.firstTryCorrect === "number"
-                        ? finishSummary.firstTryCorrect
-                        : finishSummary.correct
-                    } от ${
-                      typeof finishSummary.firstTryGradable === "number" && finishSummary.firstTryGradable > 0
-                        ? finishSummary.firstTryGradable
-                        : finishSummary.gradable
-                    }`}
-              </div>
-              {Array.isArray(finishSummary.questionResults) && finishSummary.questionResults.length > 0 && (
+              {!isAssessmentMode ? (
+                <div style={{ fontSize: 18, fontWeight: 1000, color: "#1a3a52", marginTop: finishSummary.assessment ? 14 : 0 }}>
+                  {isSeventhGradeQuiz || finishSummary.hasDefinedPoints
+                    ? `Точки: ${finishSummary.pointsText}`
+                    : `Верни: ${
+                        typeof finishSummary.firstTryCorrect === "number"
+                          ? finishSummary.firstTryCorrect
+                          : finishSummary.correct
+                      } от ${
+                        typeof finishSummary.firstTryGradable === "number" && finishSummary.firstTryGradable > 0
+                          ? finishSummary.firstTryGradable
+                          : finishSummary.gradable
+                      }`}
+                </div>
+              ) : null}
+              {!isAssessmentMode &&
+                Array.isArray(finishSummary.questionResults) &&
+                finishSummary.questionResults.length > 0 && (
                 <div className={styles.summaryList}>
                   {finishSummary.questionResults.map((item) => (
                     <div key={`summary-q-${item.questionNumber}`} className={styles.summaryItem}>
@@ -1396,7 +1520,9 @@ export default function Quiz({
               loggedIn
                 ? alreadySolved
                   ? `Вече решен (${solvedPercent}%) — можеш да опиташ отново.`
-                  : `Играеш като ${displayName || "Ученик"}.`
+                  : isAssessmentMode
+                    ? `Оценъчен тест · играеш като ${displayName || "Ученик"}.`
+                    : `Играеш като ${displayName || "Ученик"}.`
                 : "Преди да започнеш, въведи име за резултатите."
             }
             subtitleVariant="meta"
@@ -1426,6 +1552,9 @@ export default function Quiz({
             </div>
 
             <div className={styles.cardBody}>
+              {typeof intro === "string" && intro.trim() ? (
+                <p className={styles.assessmentIntro}>{intro.trim()}</p>
+              ) : null}
               {authLoading ? (
                 <p className={styles.nameGateLead}>Зареждане…</p>
               ) : loggedIn ? (
@@ -1444,13 +1573,16 @@ export default function Quiz({
                     className={`${styles.btn} ${styles.next}`}
                     onClick={() => startQuiz(displayName || user?.email || "Ученик")}
                   >
-                    {alreadySolved ? "Реши отново" : "Започни тест"} <span aria-hidden>›</span>
+                    {alreadySolved ? "Реши отново" : isAssessmentMode ? "Започни" : "Започни тест"}{" "}
+                    <span aria-hidden>›</span>
                   </button>
                 </>
               ) : (
                 <>
                   <p className={styles.nameGateLead}>
-                    Името се показва в класацията и се записва заедно с резултата.
+                    {isAssessmentMode
+                      ? "Името се записва заедно с заключението."
+                      : "Името се показва в класацията и се записва заедно с резултата."}
                   </p>
                   <label className={styles.nameLabel} htmlFor="quiz-participant-name">
                     Име <span style={{ color: "#b42318" }}>*</span>
@@ -1505,9 +1637,11 @@ export default function Quiz({
       ? getReadingContextForQuestion(qs, currentStep.qIndex)
       : "";
   const crumbSubject = subjectLabel ?? subject ?? "Тестове";
-  const judgement = judgeAnswer(current, selected);
-  /** НВО 7. клас: без верен отговор между въпросите — само резюме след „Завърши“. */
-  const revealAnswers = isLocked && !isSeventhGradeQuiz;
+  const judgement = isAssessmentMode
+    ? { status: selected ? "unknown" : "empty" }
+    : judgeAnswer(current, selected);
+  /** НВО 7. клас / оценъчни: без верен/грешен между въпросите. */
+  const revealAnswers = isLocked && !isSeventhGradeQuiz && !isAssessmentMode;
 
   return (
     <div className={`${styles.page} ${styles.pageActiveQuiz}`}>
@@ -1812,7 +1946,7 @@ export default function Quiz({
                   onClick={finish}
                   disabled={lockedCount < seqLen || saving}
                 >
-                  {saving ? "Запис..." : "Завърши"}
+                  {saving ? "Запис..." : isAssessmentMode ? "Виж заключението" : "Завърши"}
                 </button>
               </div>
             </div>

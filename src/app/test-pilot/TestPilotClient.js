@@ -24,6 +24,7 @@ const SUBJECT_LABELS = {
   filosofia: "Философия",
   fizika: "Физика",
   himiya: "Химия",
+  psihologia: "Психология",
 };
 
 function normalizeClassNum(classNum) {
@@ -66,6 +67,7 @@ function orderedSubjectsFromPool(pool) {
     "filosofia",
     "fizika",
     "himiya",
+    "psihologia",
   ];
   return [
     ...preferred.filter((s) => unique.includes(s)),
@@ -106,6 +108,8 @@ function pickDescription(subject) {
       return "Механика, сили, инерция и основни физични принципи.";
     case "himiya":
       return "Строеж на веществото, химични връзки и формули.";
+    case "psihologia":
+      return "Оценъчни тестове за стил на учене и личностни предпочитания — с заключение в края.";
     default:
       return "Избери тест и започни да упражняваш знанията си.";
   }
@@ -255,8 +259,9 @@ export default function TestPilotClient() {
                         : `Тест по ${SUBJECT_LABELS[t.subject] ?? t.subject}: ${t.title}`}
                     </h3>
                     <p className={styles.desc}>
-                      Тест с {t.questionCount} въпроса за {normalizeClassNum(t.classNum)}.
-                      клас.
+                      {t.mode === "assessment"
+                        ? `Оценъчен тест с ${t.questionCount} въпроса (заключение в края) · ${normalizeClassNum(t.classNum)}. клас.`
+                        : `Тест с ${t.questionCount} въпроса за ${normalizeClassNum(t.classNum)}. клас.`}
                     </p>
                     <div className={styles.meta}>
                       <span>{t.questionCount} въпроса</span>

@@ -25,6 +25,7 @@ const SUBJECT_LABELS = {
   filosofia: "Философия",
   fizika: "Физика",
   himiya: "Химия",
+  psihologia: "Психология",
 };
 
 const SUBJECT_ORDER = [
@@ -38,6 +39,7 @@ const SUBJECT_ORDER = [
   "filosofia",
   "fizika",
   "himiya",
+  "psihologia",
 ];
 const DATE_FILTERS = [
   { value: "7d", label: "Последните 7 дни" },

@@ -446,6 +446,93 @@
   font-weight: 1000;
 }
 
+.assessmentIntro {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.08), rgba(14, 165, 233, 0.08));
+  border: 1px solid rgba(26, 58, 82, 0.1);
+  color: rgba(26, 58, 82, 0.88);
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 650;
+}
+
+.profileResult {
+  display: grid;
+  gap: 14px;
+}
+
+.profileSummary {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 650;
+  color: rgba(26, 58, 82, 0.9);
+}
+
+.profileScores {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(26, 58, 82, 0.12);
+  background: rgba(248, 251, 255, 0.95);
+}
+
+.profileScoreList {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.profileScoreItem {
+  display: grid;
+  gap: 6px;
+}
+
+.profileScoreHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1a3a52;
+}
+
+.profileScoreBarTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(26, 58, 82, 0.1);
+  overflow: hidden;
+}
+
+.profileScoreBarFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ea580c, #0ea5e9);
+}
+
+.profileTips {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(26, 58, 82, 0.12);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.profileTips ul {
+  margin: 8px 0 0;
+  padding-left: 1.15em;
+  color: rgba(26, 58, 82, 0.9);
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 650;
+}
+
+.profileTips li + li {
+  margin-top: 6px;
+}
+
 .nameGateLead {
   margin: 0 0 14px;
   font-size: 16px;

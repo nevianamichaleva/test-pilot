@@ -14,6 +14,7 @@
  * - filosofia-tests.js (Философия)
  * - fizika-tests.js (Физика)
  * - himiya-tests.js (Химия)
+ * - psihologia-tests.js (Психология — оценъчни / профилни тестове)
  *
  * URL на тест: /test-pilot/клас/предмет/slug
  *
@@ -237,6 +238,11 @@ import {
   FILOSOFIA_8_KAKVO_NAUCHIH_DOSEGA_QUESTIONS,
   FILOSOFIA_8_FILOSOFIYATA_NAUKATA_I_RELIGIYATA_QUESTIONS,
 } from './filosofia-tests';
+
+import {
+  LEARNING_STYLE_ASSESSMENT,
+  PSIHOLOGIA_STIL_NA_UCHENE_QUESTIONS,
+} from './psihologia-tests';
 
 import { FIZIKA_8_PARVI_PRINCIP_NA_MEHANIKATA_QUESTIONS } from './fizika-tests';
 
@@ -884,6 +890,18 @@ const TESTS = {
     slug: 'filosofiyata-naukata-i-religiyata',
     addedAt: '2026-11-05',
     questions: FILOSOFIA_8_FILOSOFIYATA_NAUKATA_I_RELIGIYATA_QUESTIONS,
+    preserveQuestionOrder: true,
+    preserveOptionOrder: true,
+  },
+  '6|psihologia|stil-na-uchene': {
+    title: 'Какъв е твоят стил на учене?',
+    slug: 'stil-na-uchene',
+    addedAt: '2026-12-04',
+    mode: 'assessment',
+    intro:
+      'Няма верни и грешни отговори. Избери какво най-често ти пасва — накрая ще видиш заключение за стила си на учене и полезни съвети.',
+    questions: PSIHOLOGIA_STIL_NA_UCHENE_QUESTIONS,
+    assessment: LEARNING_STYLE_ASSESSMENT,
     preserveQuestionOrder: true,
     preserveOptionOrder: true,
   },
@@ -1630,7 +1648,13 @@ const TESTS = {
  */
 export function getTest(classNum, subject, testSlug) {
   const key = `${classNum}|${subject}|${testSlug}`;
-  return TESTS[key] ?? null;
+  const data = TESTS[key];
+  if (!data) return null;
+  return {
+    ...data,
+    questionCount: Array.isArray(data.questions) ? data.questions.length : 0,
+    mode: data.mode === 'assessment' ? 'assessment' : 'quiz',
+  };
 }
 
 /**
@@ -1649,6 +1673,7 @@ export function getAllTests() {
       title: data.title,
       questionCount: data.questions.length,
       addedAt: data.addedAt ?? null,
+      mode: data.mode === 'assessment' ? 'assessment' : 'quiz',
       _index: index,
     };
   });

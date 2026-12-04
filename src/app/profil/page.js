@@ -29,6 +29,7 @@ const SUBJECT_ORDER = [
   "filosofia",
   "fizika",
   "himiya",
+  "psihologia",
 ];
 
 const SUBJECT_TONES = {
@@ -42,6 +43,7 @@ const SUBJECT_TONES = {
   filosofia: { tone: "#f5f0ff", accent: "#7c3aed" },
   fizika: { tone: "#e8f4ff", accent: "#0284c7" },
   himiya: { tone: "#ecfdf5", accent: "#059669" },
+  psihologia: { tone: "#fff7ed", accent: "#ea580c" },
 };
 
 const MATH_THUMB = "/images/igri/matematika-geometria-5.svg";

@@ -13,6 +13,7 @@ export const SUBJECT_THUMB_SRC = {
   filosofia: "/images/filosofia.svg",
   fizika: "/images/fizika.svg",
   himiya: "/images/himiya.svg",
+  psihologia: "/images/za-men-learning.png",
 };
 
 const NVO_THUMB_SRC = "/images/nvo.png";
