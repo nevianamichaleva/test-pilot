@@ -1,6 +1,5 @@
 import AdminGate from "@/components/AdminGate";
 import { getTest } from "@/data/tests";
-import { isTestSubjectLocked } from "@/lib/adminAccess";
 import { SUBJECT_LABELS } from "@/lib/subjectLabels";
 import Link from "next/link";
 
@@ -49,29 +48,20 @@ export default async function TestPrintPage({ params }) {
     );
   }
 
-  const content = (
-    <PrintWorksheet
-      classNum={classNum}
-      subject={subject}
-      subjectLabel={subjectLabel}
-      testSlug={testSlug}
-      title={testData.title}
-      questions={testData.questions}
-      gradeScale={Array.isArray(testData.gradeScale) ? testData.gradeScale : null}
-    />
+  return (
+    <AdminGate
+      title="Достъп до разпечатването"
+      description="Разпечатването е само с админска парола."
+    >
+      <PrintWorksheet
+        classNum={classNum}
+        subject={subject}
+        subjectLabel={subjectLabel}
+        testSlug={testSlug}
+        title={testData.title}
+        questions={testData.questions}
+        gradeScale={Array.isArray(testData.gradeScale) ? testData.gradeScale : null}
+      />
+    </AdminGate>
   );
-
-  if (isTestSubjectLocked(subject) && !testData.publicAccess) {
-    return (
-      <AdminGate
-        title="Достъп до разпечатването"
-        description="Този тест е за влезли потребители. Без вход — с админска парола."
-        allowLessonsEmail
-      >
-        {content}
-      </AdminGate>
-    );
-  }
-
-  return content;
 }
