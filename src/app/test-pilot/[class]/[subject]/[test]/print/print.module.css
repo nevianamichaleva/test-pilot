@@ -288,7 +288,7 @@
     background: transparent;
   }
 
-  a {
+  .link {
     color: inherit;
     text-decoration: none;
   }
