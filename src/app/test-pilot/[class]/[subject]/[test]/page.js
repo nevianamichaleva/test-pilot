@@ -96,8 +96,36 @@ export default async function TestPage({ params }) {
     slug: testSlug,
   });
 
+  const printHref = `/test-pilot/${encodeURIComponent(classNum)}/${encodeURIComponent(subject)}/${encodeURIComponent(testSlug)}/print`;
+
   const content = (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <div
+        style={{
+          maxWidth: 920,
+          width: "100%",
+          margin: "12px auto 0",
+          padding: "0 16px",
+          display: "flex",
+          justifyContent: "flex-end",
+        }}
+      >
+        <Link
+          href={printHref}
+          style={{
+            display: "inline-block",
+            textDecoration: "none",
+            background: "#0ea5c6",
+            color: "white",
+            padding: "10px 14px",
+            borderRadius: 12,
+            fontWeight: 800,
+            fontSize: 14,
+          }}
+        >
+          Разпечатай / PDF
+        </Link>
+      </div>
       <Quiz
         title={testData.title}
         questions={testData.questions}
