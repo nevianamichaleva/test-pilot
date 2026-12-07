@@ -1398,7 +1398,7 @@ const TESTS = {
   '6|english|unit-test-3a': {
     title: 'Unit test 3A',
     slug: 'unit-test-3a',
-    addedAt: '2026-11-10',
+    addedAt: '2026-12-07',
     questions: ENGLISH_6_UNIT_TEST_3A_QUESTIONS,
     preserveQuestionOrder: true,
     preserveOptionOrder: true,
@@ -1406,7 +1406,7 @@ const TESTS = {
   '6|english|unit-test-3b': {
     title: 'Unit test 3B',
     slug: 'unit-test-3b',
-    addedAt: '2026-11-10',
+    addedAt: '2026-12-07',
     questions: ENGLISH_6_UNIT_TEST_3B_QUESTIONS,
     preserveQuestionOrder: true,
     preserveOptionOrder: true,
