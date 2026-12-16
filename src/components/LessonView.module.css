@@ -519,6 +519,123 @@
   font-weight: 800;
 }
 
+.practiceBox {
+  margin: 14px 0 4px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(245, 166, 35, 0.08);
+  border: 1px solid rgba(245, 166, 35, 0.28);
+}
+
+.practiceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.practiceHeadLabel {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9a5b00;
+}
+
+.practiceScore {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1a2b4b;
+}
+
+.practiceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.practiceItem {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid rgba(26, 58, 82, 0.1);
+}
+
+.practicePrompt {
+  font-size: calc(var(--lesson-fs) - 1px);
+  font-weight: 750;
+  line-height: 1.45;
+  color: #1a2b4b;
+  margin-bottom: 8px;
+}
+
+.practiceHint {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: rgba(26, 43, 75, 0.72);
+}
+
+.practiceRow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.practiceInput {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(26, 58, 82, 0.18);
+  font: inherit;
+  font-weight: 700;
+  color: #1a2b4b;
+  background: #f8fbff;
+}
+
+.practiceInput:focus {
+  outline: 2px solid rgba(14, 165, 198, 0.35);
+  border-color: #0ea5c6;
+}
+
+.practiceInputOk {
+  border-color: #28a745;
+  background: rgba(40, 167, 69, 0.08);
+}
+
+.practiceInputBad {
+  border-color: #dc3545;
+  background: rgba(220, 53, 69, 0.06);
+}
+
+.practiceCheck {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: linear-gradient(180deg, #ffd04a 0%, #ffb822 100%);
+  font-weight: 800;
+  color: #1a2b4b;
+  cursor: pointer;
+}
+
+.practiceFeedbackOk {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1b7a3d;
+}
+
+.practiceFeedbackBad {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 750;
+  color: #a11f2c;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
