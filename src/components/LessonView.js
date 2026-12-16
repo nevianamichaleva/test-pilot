@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import ZoomableImage from "@/components/ZoomableImage";
+import LessonPractice from "@/components/LessonPractice";
 import LessonVisitTracker from "@/components/LessonVisitTracker";
 import {
   getSectionTone,
@@ -311,6 +312,10 @@ export default function LessonView({ lesson, subjectLabel, relatedTestHref, task
                     <div className={styles.rememberLabel}>Запомни</div>
                     <p>{renderLessonText(section.tip, richStyles)}</p>
                   </div>
+                ) : null}
+
+                {Array.isArray(section.practiceItems) && section.practiceItems.length > 0 ? (
+                  <LessonPractice items={section.practiceItems} />
                 ) : null}
 
                 {tone === "key" && !section.tip ? (
